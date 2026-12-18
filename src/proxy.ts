@@ -38,10 +38,11 @@ export function proxy(request: NextRequest) {
     return NextResponse.rewrite(url);
   }
 
-  // Root agency domain or local dev -> normal routing
+  // Root agency domain, Vercel deployment hostnames, or local dev -> normal routing
   if (
     hostname === rootDomain ||
     hostname === `www.${rootDomain}` ||
+    hostname.endsWith('.vercel.app') ||
     hostname === 'localhost' ||
     hostname === '127.0.0.1'
   ) {
