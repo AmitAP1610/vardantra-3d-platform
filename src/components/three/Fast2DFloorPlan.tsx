@@ -7,6 +7,7 @@ interface Fast2DFloorPlanProps {
   primaryColor: string;
   selectedUnitId: string | null;
   onSelectUnit: (unit: Unit3D) => void;
+  showPricing?: boolean;
 }
 
 export function Fast2DFloorPlan({
@@ -14,11 +15,12 @@ export function Fast2DFloorPlan({
   primaryColor,
   selectedUnitId,
   onSelectUnit,
+  showPricing = true,
 }: Fast2DFloorPlanProps) {
   return (
     <div className="relative flex h-full w-full items-center justify-center overflow-hidden bg-[#090D16] p-6">
-      <div className="relative h-[420px] w-full max-w-3xl rounded-2xl border border-slate-800 bg-[#111827]">
-        {/* Subtle 2D grid */}
+      <div className="relative h-[440px] w-full max-w-3xl rounded-2xl border border-slate-800 bg-[#111827]">
+        {/* Architectural 2D grid */}
         <div
           className="pointer-events-none absolute inset-0 opacity-20"
           style={{
@@ -30,18 +32,18 @@ export function Fast2DFloorPlan({
 
         {units.map((unit) => {
           const isSelected = unit.id === selectedUnitId;
-          // Map pos_x (-9..9) and pos_z (-7..7) to percentage coordinates
           const leftPct = Math.min(88, Math.max(12, ((unit.pos_x + 9) / 18) * 100));
           const topPct = Math.min(85, Math.max(15, ((unit.pos_z + 7) / 14) * 100));
 
-          const statusBg =
-            unit.status === 'available'
+          const statusBg = showPricing
+            ? unit.status === 'available'
               ? primaryColor
               : unit.status === 'hold'
                 ? '#F59E0B'
                 : unit.status === 'booked'
                   ? '#EF4444'
-                  : '#64748B';
+                  : '#64748B'
+            : primaryColor;
 
           return (
             <button
@@ -64,9 +66,15 @@ export function Fast2DFloorPlan({
                 <span className="text-xs font-bold text-[#F8FAFC]">{unit.unit_code}</span>
               </div>
               <p className="mt-0.5 text-[11px] text-slate-300">{unit.label}</p>
-              <p className="mt-0.5 text-[11px] font-semibold text-slate-200">
-                ₹{(unit.price_paise / 100).toLocaleString('en-IN')}
-              </p>
+              {showPricing ? (
+                <p className="mt-0.5 text-[11px] font-semibold text-slate-200">
+                  ₹{(unit.price_paise / 100).toLocaleString('en-IN')}
+                </p>
+              ) : (
+                <p className="mt-0.5 text-[11px] text-slate-400">
+                  {unit.scale_x}m × {unit.scale_z}m zone
+                </p>
+              )}
             </button>
           );
         })}
