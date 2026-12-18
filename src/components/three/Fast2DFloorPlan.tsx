@@ -1,41 +1,72 @@
 'use client';
 
-import type { UnitItem } from './UnitPin';
+import type { Unit3D } from './UnitPin';
 
 interface Fast2DFloorPlanProps {
-  units: UnitItem[];
-  accentColor: string;
+  units: Unit3D[];
+  primaryColor: string;
   selectedUnitId: string | null;
-  onSelectUnit: (unit: UnitItem) => void;
+  onSelectUnit: (unit: Unit3D) => void;
 }
 
 export function Fast2DFloorPlan({
   units,
-  accentColor,
+  primaryColor,
   selectedUnitId,
   onSelectUnit,
 }: Fast2DFloorPlanProps) {
   return (
-    <div className="flex h-full w-full items-center justify-center bg-slate-950 p-6">
-      <div className="grid w-full max-w-2xl grid-cols-2 gap-4 sm:grid-cols-3">
+    <div className="relative flex h-full w-full items-center justify-center overflow-hidden bg-[#090D16] p-6">
+      <div className="relative h-[420px] w-full max-w-3xl rounded-2xl border border-slate-800 bg-[#111827]">
+        {/* Subtle 2D grid */}
+        <div
+          className="pointer-events-none absolute inset-0 opacity-20"
+          style={{
+            backgroundImage:
+              'linear-gradient(to right, #334155 1px, transparent 1px), linear-gradient(to bottom, #334155 1px, transparent 1px)',
+            backgroundSize: '40px 40px',
+          }}
+        />
+
         {units.map((unit) => {
           const isSelected = unit.id === selectedUnitId;
+          // Map pos_x (-9..9) and pos_z (-7..7) to percentage coordinates
+          const leftPct = Math.min(88, Math.max(12, ((unit.pos_x + 9) / 18) * 100));
+          const topPct = Math.min(85, Math.max(15, ((unit.pos_z + 7) / 14) * 100));
+
+          const statusBg =
+            unit.status === 'available'
+              ? primaryColor
+              : unit.status === 'hold'
+                ? '#F59E0B'
+                : unit.status === 'booked'
+                  ? '#EF4444'
+                  : '#64748B';
+
           return (
             <button
               key={unit.id}
               type="button"
               onClick={() => onSelectUnit(unit)}
-              className="flex flex-col items-start rounded-xl border p-4 text-left transition"
               style={{
-                borderColor: isSelected ? accentColor : '#334155',
-                backgroundColor: isSelected ? 'rgba(99, 102, 241, 0.15)' : '#0f172a',
+                left: `${leftPct}%`,
+                top: `${topPct}%`,
+                borderColor: isSelected ? '#FFFFFF' : statusBg,
+                backgroundColor: isSelected ? 'rgba(255,255,255,0.14)' : 'rgba(9,13,22,0.9)',
               }}
+              className="absolute -translate-x-1/2 -translate-y-1/2 rounded-xl border-2 px-3 py-2 text-left shadow-lg transition hover:scale-105"
             >
-              <span className="text-sm font-semibold text-white">{unit.label}</span>
-              <span className="mt-1 text-xs capitalize text-slate-400">{unit.status}</span>
-              <span className="mt-2 text-sm font-medium text-slate-200">
-                ₹{unit.price.toLocaleString('en-IN')}
-              </span>
+              <div className="flex items-center gap-1.5">
+                <span
+                  className="h-2 w-2 rounded-full"
+                  style={{ backgroundColor: statusBg }}
+                />
+                <span className="text-xs font-bold text-[#F8FAFC]">{unit.unit_code}</span>
+              </div>
+              <p className="mt-0.5 text-[11px] text-slate-300">{unit.label}</p>
+              <p className="mt-0.5 text-[11px] font-semibold text-slate-200">
+                ₹{(unit.price_paise / 100).toLocaleString('en-IN')}
+              </p>
             </button>
           );
         })}

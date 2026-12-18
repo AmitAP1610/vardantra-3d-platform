@@ -1,13 +1,14 @@
 'use client';
 
+import { useEffect } from 'react';
 import { X } from 'lucide-react';
 
 interface ARPreviewModalProps {
   open: boolean;
   onClose: () => void;
   title: string;
-  glbUrl?: string;
-  usdzUrl?: string;
+  glbUrl?: string | null;
+  usdzUrl?: string | null;
 }
 
 export function ARPreviewModal({
@@ -17,11 +18,22 @@ export function ARPreviewModal({
   glbUrl,
   usdzUrl,
 }: ARPreviewModalProps) {
+  useEffect(() => {
+    if (!open) return;
+    // Dynamically load @google/model-viewer web component on client only
+    if (!customElements.get('model-viewer')) {
+      const script = document.createElement('script');
+      script.type = 'module';
+      script.src = 'https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js';
+      document.head.appendChild(script);
+    }
+  }, [open]);
+
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
-      <div className="relative w-full max-w-lg rounded-2xl bg-slate-900 p-6 text-white shadow-xl">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+      <div className="relative w-full max-w-lg rounded-2xl border border-slate-800 bg-[#111827] p-6 text-[#F8FAFC] shadow-2xl">
         <button
           type="button"
           onClick={onClose}
@@ -31,13 +43,28 @@ export function ARPreviewModal({
           <X className="h-5 w-5" />
         </button>
         <h3 className="text-lg font-semibold">{title} — AR Preview</h3>
-        <p className="mt-2 text-sm text-slate-400">
-          Supports GLB (Android/Web) and USDZ (iOS Quick Look).
+        <p className="mt-1 text-xs text-slate-400">
+          Supports Android Scene Viewer (GLB) and iOS AR Quick Look (USDZ).
         </p>
-        <div className="mt-4 flex h-56 items-center justify-center rounded-xl border border-slate-800 bg-slate-950 text-xs text-slate-500">
-          {glbUrl || usdzUrl
-            ? `Model ready: ${glbUrl ?? usdzUrl}`
-            : 'No 3D asset uploaded for this unit yet.'}
+
+        <div className="mt-4 flex h-64 items-center justify-center overflow-hidden rounded-xl border border-slate-800 bg-[#090D16]">
+          {glbUrl || usdzUrl ? (
+            // @ts-expect-error model-viewer is a custom web component
+            <model-viewer
+              src={glbUrl ?? undefined}
+              ios-src={usdzUrl ?? undefined}
+              alt={title}
+              ar
+              ar-modes="webxr scene-viewer quick-look"
+              camera-controls
+              auto-rotate
+              style={{ width: '100%', height: '100%' }}
+            />
+          ) : (
+            <span className="text-xs text-slate-500">
+              No GLB/USDZ model uploaded for this unit yet.
+            </span>
+          )}
         </div>
       </div>
     </div>

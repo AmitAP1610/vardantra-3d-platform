@@ -19,7 +19,13 @@ export async function POST(request: NextRequest) {
     .update(`${razorpay_order_id}|${razorpay_payment_id}`)
     .digest('hex');
 
-  if (expected !== razorpay_signature) {
+  const expectedBuf = Buffer.from(expected, 'utf8');
+  const receivedBuf = Buffer.from(String(razorpay_signature), 'utf8');
+
+  if (
+    expectedBuf.length !== receivedBuf.length ||
+    !crypto.timingSafeEqual(expectedBuf, receivedBuf)
+  ) {
     return NextResponse.json({ error: 'Invalid payment signature' }, { status: 400 });
   }
 

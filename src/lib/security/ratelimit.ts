@@ -8,13 +8,14 @@ export const ratelimit =
   redisUrl && redisToken
     ? new Ratelimit({
         redis: new Redis({ url: redisUrl, token: redisToken }),
-        limiter: Ratelimit.slidingWindow(20, '1 m'),
+        limiter: Ratelimit.slidingWindow(10, '1 m'),
         analytics: true,
       })
     : null;
 
 export async function checkRateLimit(identifier: string): Promise<{ success: boolean }> {
   if (!ratelimit) {
+    // Gracefully bypassed only in local dev if Upstash env vars are missing
     return { success: true };
   }
   const result = await ratelimit.limit(identifier);

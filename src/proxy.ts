@@ -1,48 +1,60 @@
 import { NextRequest, NextResponse } from 'next/server';
 
+const EXCLUDED_PREFIXES = [
+  '/api/webhooks',
+  '/api',
+  '/admin',
+  '/super-admin',
+  '/demo',
+  '/login',
+  '/_next/static',
+  '/_next/image',
+];
+
+const STATIC_EXT_REGEX = /\.(svg|png|jpg|jpeg|webp|glb|usdz|ico)$/i;
+
 /**
- * Subdomain & custom-domain rewrites ONLY (not auth).
- * Next.js 16 proxy.ts entrypoint.
+ * Subdomain & custom-domain rewrites ONLY (not auth, no runtime export).
  */
 export function proxy(request: NextRequest) {
   const url = request.nextUrl.clone();
-  const host = request.headers.get('host') ?? '';
-  const hostname = host.split(':')[0].toLowerCase();
+  const { pathname } = url;
 
-  // Skip internal Next.js routes and API routes
   if (
-    url.pathname.startsWith('/_next') ||
-    url.pathname.startsWith('/api') ||
-    url.pathname.startsWith('/login') ||
-    url.pathname.startsWith('/admin') ||
-    url.pathname.startsWith('/super-admin')
+    pathname === '/favicon.ico' ||
+    STATIC_EXT_REGEX.test(pathname) ||
+    EXCLUDED_PREFIXES.some((prefix) => pathname.startsWith(prefix))
   ) {
     return NextResponse.next();
   }
 
-  // demo.vardantra.com -> /demo
-  if (hostname === 'demo.vardantra.com' || hostname.startsWith('demo.')) {
-    if (!url.pathname.startsWith('/demo')) {
-      url.pathname = `/demo${url.pathname === '/' ? '' : url.pathname}`;
-      return NextResponse.rewrite(url);
-    }
-    return NextResponse.next();
+  const host = request.headers.get('host') ?? '';
+  const hostname = host.split(':')[0].toLowerCase();
+  const rootDomain = (process.env.NEXT_PUBLIC_ROOT_DOMAIN ?? 'vardantra.com').toLowerCase();
+
+  // demo.<rootDomain> -> /demo
+  if (hostname === `demo.${rootDomain}` || hostname.startsWith('demo.')) {
+    url.pathname = `/demo${pathname === '/' ? '' : pathname}`;
+    return NextResponse.rewrite(url);
   }
 
-  // Root agency domain -> (marketing)
+  // Root agency domain or local dev -> normal routing
   if (
-    hostname === 'vardantra.com' ||
-    hostname === 'www.vardantra.com' ||
+    hostname === rootDomain ||
+    hostname === `www.${rootDomain}` ||
     hostname === 'localhost' ||
     hostname === '127.0.0.1'
   ) {
     return NextResponse.next();
   }
 
-  // Tenant subdomain: <tenant>.vardantra.com -> /s/<tenant>
-  const subdomain = hostname.replace('.vardantra.com', '');
-  if (subdomain && !url.pathname.startsWith(`/s/${subdomain}`)) {
-    url.pathname = `/s/${subdomain}${url.pathname === '/' ? '' : url.pathname}`;
+  // Client subdomain (<tenant>.<rootDomain>) or custom domain -> /s/[tenant]
+  const tenantSlug = hostname.endsWith(`.${rootDomain}`)
+    ? hostname.slice(0, -(rootDomain.length + 1))
+    : hostname;
+
+  if (tenantSlug && !pathname.startsWith(`/s/${tenantSlug}`)) {
+    url.pathname = `/s/${tenantSlug}${pathname === '/' ? '' : pathname}`;
     return NextResponse.rewrite(url);
   }
 

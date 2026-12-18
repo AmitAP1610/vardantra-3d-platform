@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { waitlistSchema } from '@/lib/security/validators';
 import { checkRateLimit } from '@/lib/security/ratelimit';
+import { createAdminClient } from '@/lib/supabase/admin';
 
 export async function POST(request: NextRequest) {
   const ip = request.headers.get('x-forwarded-for') ?? '127.0.0.1';
@@ -18,6 +19,23 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const waitlistId = `wl_${crypto.randomUUID().slice(0, 8)}`;
-  return NextResponse.json({ waitlistId, status: 'queued', data: parsed.data }, { status: 201 });
+  const admin = createAdminClient();
+  const { data, error } = await admin
+    .from('waitlist_entries')
+    .insert({
+      tenant_id: parsed.data.tenantId,
+      customer_name: parsed.data.customerName,
+      customer_phone: parsed.data.customerPhone,
+      party_size: parsed.data.partySize,
+      estimated_wait_min: 15,
+      status: 'waiting',
+    })
+    .select('id')
+    .single();
+
+  if (error || !data) {
+    return NextResponse.json({ error: 'Failed to join waitlist' }, { status: 500 });
+  }
+
+  return NextResponse.json({ waitlistId: data.id, status: 'waiting' }, { status: 201 });
 }
