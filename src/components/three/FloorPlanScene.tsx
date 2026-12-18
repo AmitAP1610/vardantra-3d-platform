@@ -20,6 +20,8 @@ import {
   type BuildableKind,
   type CustomBlock,
   type CutawayMode,
+  type FloorTheme,
+  type WallTheme,
 } from './ProceduralHouse';
 import {
   WalkSimulationRig,
@@ -71,6 +73,8 @@ interface FloorPlanSceneProps {
   pointerLockRequestSeq?: number;
   onPointerLockChange?: (locked: boolean) => void;
   targetSpan?: number;
+  floorTheme?: FloorTheme;
+  wallTheme?: WallTheme;
 }
 
 const CAMERA_PRESETS: Record<
@@ -232,6 +236,8 @@ export function FloorPlanScene({
   pointerLockRequestSeq = 0,
   onPointerLockChange,
   targetSpan = 14,
+  floorTheme = 'oak',
+  wallTheme = 'plaster',
 }: FloorPlanSceneProps) {
   const [internalCameraMode, setInternalCameraMode] = useState<CameraMode>('exterior');
   const cameraMode = controlledCameraMode ?? internalCameraMode;
@@ -302,7 +308,7 @@ export function FloorPlanScene({
           shadow-mapSize-height={2048}
         />
         <Environment preset={isNight ? 'night' : 'city'} />
-        <NeighborhoodEnvironment isNight={isNight} />
+        <NeighborhoodEnvironment isNight={isNight} accentColor={primaryColor} />
 
         {/* All building geometry lives inside buildingGroupRef so walk collision & stair climb work for EVERY building */}
         <group ref={buildingGroupRef}>
@@ -317,6 +323,8 @@ export function FloorPlanScene({
               customBlocks={customBlocks}
               onToggleBlock={onToggleBlock ?? (() => {})}
               walkerPositionRef={walkerPosRef}
+              floorTheme={floorTheme}
+              wallTheme={wallTheme}
             />
           ) : (
             <FloorMesh glbUrl={glbUrl} targetSpan={targetSpan} />
